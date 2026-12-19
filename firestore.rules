@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidModelId(modelId) {
+      return modelId in ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    }
+
+    function isValidThinkingLevel(level) {
+      return level in ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH'];
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.modelId is string && isValidModelId(data.modelId) &&
+             data.systemInstruction is string && data.systemInstruction.size() <= 4000 &&
+             data.thinkingLevel is string && isValidThinkingLevel(data.thinkingLevel) &&
+             data.temperature is number && data.temperature >= 0.0 && data.temperature <= 2.0 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+             data.messageCount is int && data.messageCount >= 0 &&
+             data.pinned is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 50000 &&
+             data.modelUsed is string && data.modelUsed.size() <= 80 &&
+             data.hasAttachment is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidArtifact(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 32 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 60000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPreset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.systemInstruction is string && data.systemInstruction.size() >= 1 && data.systemInstruction.size() <= 4000 &&
+             data.preferredModelId is string && isValidModelId(data.preferredModelId) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(conversationId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'modelId', 'systemInstruction', 'thinkingLevel',
+                         'temperature', 'lastMessagePreview', 'messageCount', 'pinned',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'modelId', 'systemInstruction', 'thinkingLevel',
+                         'temperature', 'lastMessagePreview', 'messageCount', 'pinned',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidConversation(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       isValidConversation(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'modelId', 'systemInstruction', 'thinkingLevel',
+                         'temperature', 'lastMessagePreview', 'messageCount', 'pinned',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'conversationId', 'role', 'text',
+                           'modelUsed', 'hasAttachment', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'conversationId', 'role', 'text',
+                           'modelUsed', 'hasAttachment', 'createdAt'
+                         ]) &&
+                         isValidChatMessage(incoming(), userId, conversationId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+
+    match /users/{userId}/artifacts/{artifactId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(artifactId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(artifactId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'conversationId', 'title', 'language',
+                         'content', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'conversationId', 'title', 'language',
+                         'content', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidArtifact(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(artifactId) &&
+                       isValidArtifact(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'language', 'content', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(artifactId);
+    }
+
+    match /users/{userId}/presets/{presetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(presetId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(presetId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'systemInstruction', 'preferredModelId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'systemInstruction', 'preferredModelId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPreset(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(presetId) &&
+                       isValidPreset(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'systemInstruction', 'preferredModelId', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(presetId);
+    }
+  }
+}

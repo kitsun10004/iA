@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A user-owned AI Studio chat session synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the conversation owner." },
+        "title": { "type": "string", "description": "Short display title of the conversation (1..120 chars)." },
+        "modelId": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+          "description": "Primary Gemini model ID configured for this thread."
+        },
+        "systemInstruction": { "type": "string", "description": "Custom system prompt (0..4000 chars)." },
+        "thinkingLevel": {
+          "type": "string",
+          "enum": ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+          "description": "Thinking effort level for the selected model."
+        },
+        "temperature": { "type": "number", "description": "Sampling temperature (0.0..2.0)." },
+        "lastMessagePreview": { "type": "string", "description": "Short preview snippet of the newest message (0..240 chars)." },
+        "messageCount": { "type": "integer", "description": "Total number of messages recorded in this thread." },
+        "pinned": { "type": "boolean", "description": "Whether the conversation is pinned in the sidebar." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "modelId", "systemInstruction", "thinkingLevel", "temperature", "lastMessagePreview", "messageCount", "pinned", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An individual user or model message within a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "conversationId": { "type": "string", "description": "Parent conversation document ID." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "Message speaker role." },
+        "text": { "type": "string", "description": "Message markdown body (1..50000 chars)." },
+        "modelUsed": { "type": "string", "description": "Actual model label that generated this reply (0..80 chars)." },
+        "hasAttachment": { "type": "boolean", "description": "Whether an image attachment was sent with this turn." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "conversationId", "role", "text", "modelUsed", "hasAttachment", "createdAt"]
+    },
+    "SavedArtifact": {
+      "title": "SavedArtifact",
+      "description": "A code snippet or structured document saved from chat responses.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "conversationId": { "type": "string", "description": "Source conversation ID or empty string." },
+        "title": { "type": "string", "description": "Artifact display title (1..120 chars)." },
+        "language": { "type": "string", "description": "Code or content format label (1..32 chars)." },
+        "content": { "type": "string", "description": "Artifact body text (1..60000 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "conversationId", "title", "language", "content", "createdAt", "updatedAt"]
+    },
+    "PromptPreset": {
+      "title": "PromptPreset",
+      "description": "Reusable system instruction preset configured by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "name": { "type": "string", "description": "Preset name (1..80 chars)." },
+        "systemInstruction": { "type": "string", "description": "System prompt template (1..4000 chars)." },
+        "preferredModelId": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+          "description": "Preferred Gemini model ID for this preset."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "systemInstruction", "preferredModelId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned chat conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a user-owned conversation."
+    },
+    "/users/{userId}/artifacts/{artifactId}": {
+      "schema": { "$ref": "#/entities/SavedArtifact" },
+      "description": "User-saved code and document artifacts."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/PromptPreset" },
+      "description": "User-saved system instruction presets."
+    }
+  }
+}

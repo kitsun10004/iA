@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">Studio</string>
+    <string name="brand_tagline">Online Gemini workspace for Google AI Studio</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_subtitle">Sync your conversations, code artifacts, and system prompts online without heavy on-device models.</string>
+    <string name="new_chat">New chat</string>
+    <string name="artifacts">Artifacts</string>
+    <string name="presets">System presets</string>
+    <string name="ai_studio_web">AI Studio Web</string>
+    <string name="run_settings">Run settings</string>
+    <string name="sign_out">Sign out</string>
+    <string name="message_placeholder">Message Studio…</string>
+    <string name="greeting_title">What shall we build?</string>
+    <string name="greeting_subtitle">Smooth cloud inference powered by Gemini — lightweight on your device.</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="save_artifact">Save artifact</string>
+    <string name="copy_code">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="empty_artifacts">No saved artifacts yet. Tap Save on any code block or document in chat.</string>
+    <string name="empty_presets">Save reusable system instructions for quick AI Studio tuning.</string>
+    <string name="empty_chats">Start a conversation to sync threads here.</string>
+    <string name="attach_image">Attach image</string>
+    <string name="send_message">Send message</string>
+    <string name="stop_generation">Stop generating</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="menu">Open menu</string>
+    <string name="back">Back</string>
+    <string name="reload">Reload</string>
+    <string name="theme_toggle">Toggle theme</string>
+    <string name="online_badge">Online · Lean</string>
+</resources>
