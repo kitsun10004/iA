@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "640610467830-70p6h05br7jfnoqm0gg0qspl63l8i4lb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.studiodesk.qvrtmk",
+            "certificate_hash": "189399593fc410263ac3d2f6d1ea601984c932e5"
+          }
+        },
+        {
           "client_id": "640610467830-q827t47midl1g0ojimcff2eqphdnmno1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
