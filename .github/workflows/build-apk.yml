@@ -33,20 +33,11 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      # 4. Generate the debug keystore
-      - name: Generate debug keystore
-        run: |
-          keytool -genkeypair \
-            -v \
-            -keystore debug.keystore \
-            -storetype JKS \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+      # 4. Restore the fixed debug keystore (keeps the SHA-1 stable for Google Sign-In)
+      - name: Restore debug keystore
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: echo "$DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
 
       # 5. Build Android APK
       - name: Build debug APK
