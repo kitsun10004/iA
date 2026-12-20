@@ -39,6 +39,12 @@ jobs:
           DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
         run: echo "$DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
 
+      # 4b. Restore google-services.json (AI Studio syncs can delete it from the repo)
+      - name: Restore google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+
       # 5. Build Android APK
       - name: Build debug APK
         env:
