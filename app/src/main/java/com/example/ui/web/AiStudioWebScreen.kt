@@ -3,16 +3,22 @@ package com.example.ui.web
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.WifiOff
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
@@ -54,9 +63,12 @@ fun AiStudioWebScreen(
     val context = LocalContext.current
     var progress by remember { mutableIntStateOf(0) }
     var currentUrl by remember { mutableStateOf(AI_STUDIO_URL) }
+    var loadError by remember { mutableStateOf<String?>(null) }
 
     val webView = remember {
         WebView(context).apply {
+            // Hardware acceleration keeps scrolling crisp on armeabi-v7a devices.
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -75,7 +87,7 @@ fun AiStudioWebScreen(
                     val uri = request?.url ?: return false
                     val host = uri.host.orEmpty().lowercase()
                     currentUrl = uri.toString()
-                    // Keep Google AI Studio and Google sign-in flows inside WebView; hand off third-party links.
+                    loadError = null
                     val isGoogleHost = host.endsWith("google.com") || host.endsWith("googleapis.com") || host.endsWith("gstatic.com")
                     return if (isGoogleHost) {
                         false
@@ -84,6 +96,16 @@ fun AiStudioWebScreen(
                             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                         }
                         true
+                    }
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
+                    if (request?.isForMainFrame == true) {
+                        loadError = error?.description?.toString() ?: "Unable to load Google AI Studio."
                     }
                 }
             }
@@ -124,7 +146,7 @@ fun AiStudioWebScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -138,7 +160,10 @@ fun AiStudioWebScreen(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
-                        onClick = { webView.reload() },
+                        onClick = {
+                            loadError = null
+                            webView.reload()
+                        },
                         modifier = Modifier.testTag("webview_reload_button")
                     ) {
                         Icon(
@@ -165,18 +190,64 @@ fun AiStudioWebScreen(
             }
         }
 
-        AnimatedVisibility(visible = progress in 1..99) {
+        AnimatedVisibility(visible = progress in 1..99, enter = fadeIn(), exit = fadeOut()) {
             LinearProgressIndicator(
                 progress = { progress / 100f },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(2.5.dp)
             )
         }
 
-        AndroidView(
-            factory = { webView },
-            modifier = Modifier.fillMaxSize()
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            AndroidView(
+                factory = { webView },
+                modifier = Modifier.fillMaxSize()
+            )
+
+            if (loadError != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WifiOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Connection interrupted",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = loadError.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Button(
+                            onClick = {
+                                loadError = null
+                                webView.reload()
+                            },
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("Retry")
+                        }
+                    }
+                }
+            }
+        }
     }
 }

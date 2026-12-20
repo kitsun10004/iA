@@ -8,10 +8,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val LoraFontFamily = FontFamily(
-    Font(R.font.lora, FontWeight.Normal),
-    Font(R.font.lora, FontWeight.Medium),
-    Font(R.font.lora, FontWeight.SemiBold)
+val PlusJakartaSansFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
 )
 
 val InterFontFamily = FontFamily(
@@ -28,38 +29,39 @@ val JetBrainsMonoFontFamily = FontFamily(
 
 val StudioTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = LoraFontFamily,
-        fontWeight = FontWeight.Normal,
+        fontFamily = PlusJakartaSansFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 36.sp,
         lineHeight = 44.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-0.8).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = LoraFontFamily,
-        fontWeight = FontWeight.Normal,
+        fontFamily = PlusJakartaSansFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 30.sp,
         lineHeight = 38.sp,
-        letterSpacing = (-0.25).sp
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = LoraFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.15).sp
+        fontFamily = PlusJakartaSansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 23.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.4).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = LoraFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 20.sp,
-        lineHeight = 28.sp
+        fontFamily = PlusJakartaSansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 19.sp,
+        lineHeight = 26.sp,
+        letterSpacing = (-0.25).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
+        fontSize = 17.5.sp,
         lineHeight = 24.sp,
-        letterSpacing = (-0.1).sp
+        letterSpacing = (-0.15).sp
     ),
     titleMedium = TextStyle(
         fontFamily = InterFontFamily,
@@ -70,14 +72,14 @@ val StudioTypography = Typography(
     titleSmall = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
+        fontSize = 13.5.sp,
         lineHeight = 18.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.5.sp,
-        lineHeight = 24.sp,
+        fontSize = 15.sp,
+        lineHeight = 23.5.sp,
         letterSpacing = 0.05.sp
     ),
     bodyMedium = TextStyle(
@@ -90,7 +92,7 @@ val StudioTypography = Typography(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 16.5.sp
     ),
     labelLarge = TextStyle(
         fontFamily = InterFontFamily,
@@ -103,7 +105,7 @@ val StudioTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
+        letterSpacing = 0.15.sp
     ),
     labelSmall = TextStyle(
         fontFamily = JetBrainsMonoFontFamily,

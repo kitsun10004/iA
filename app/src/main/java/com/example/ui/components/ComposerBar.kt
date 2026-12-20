@@ -2,9 +2,21 @@ package com.example.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,8 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tune
@@ -34,10 +47,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +63,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.StudioModelOption
+import com.example.ui.theme.SparkleBlue
+import com.example.ui.theme.SparkleCyan
+import com.example.ui.theme.SparkleViolet
 
 @Composable
 fun ComposerBar(
@@ -64,6 +83,40 @@ fun ComposerBar(
     modifier: Modifier = Modifier
 ) {
     val canSend = inputText.isNotBlank() || attachmentBitmap != null
+    val sendBg by animateColorAsState(
+        targetValue = if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = tween(220),
+        label = "send_bg"
+    )
+    val sendFg by animateColorAsState(
+        targetValue = if (canSend) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        animationSpec = tween(220),
+        label = "send_fg"
+    )
+
+    val borderStroke = if (isGenerating) {
+        val transition = rememberInfiniteTransition(label = "composer_glow")
+        val shift by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 600f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "glow_shift"
+        )
+        BorderStroke(
+            width = 1.5.dp,
+            brush = Brush.linearGradient(
+                colors = listOf(SparkleBlue, SparkleViolet, SparkleCyan, SparkleBlue),
+                start = Offset(shift, 0f),
+                end = Offset(shift + 380f, 180f)
+            )
+        )
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    }
 
     Box(
         modifier = modifier
@@ -75,22 +128,26 @@ fun ComposerBar(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            tonalElevation = 2.dp
+            border = borderStroke,
+            tonalElevation = 3.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                AnimatedVisibility(visible = attachmentBitmap != null) {
+                AnimatedVisibility(
+                    visible = attachmentBitmap != null,
+                    enter = fadeIn(tween(200)) + expandVertically(tween(220)),
+                    exit = fadeOut(tween(160)) + shrinkVertically(tween(180))
+                ) {
                     attachmentBitmap?.let { bmp ->
                         val imageBitmap = remember(bmp) { bmp.asImageBitmap() }
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box {
@@ -99,25 +156,35 @@ fun ComposerBar(
                                     contentDescription = "Selected attachment",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .size(68.dp)
+                                        .clip(RoundedCornerShape(14.dp))
                                 )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                                // Clean 48dp accessible hit area wrapping crisp 22dp remove badge.
+                                Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
+                                        .offset(x = 12.dp, y = (-12).dp)
                                         .minimumInteractiveComponentSize()
-                                        .size(22.dp)
-                                        .clickable(onClick = onRemoveImage)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = onRemoveImage
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = "Remove image",
-                                            tint = MaterialTheme.colorScheme.background,
-                                            modifier = Modifier.size(13.dp)
-                                        )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
+                                        modifier = Modifier.size(22.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Remove image",
+                                                tint = MaterialTheme.colorScheme.background,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -128,15 +195,15 @@ fun ComposerBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 38.dp, max = 140.dp)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .heightIn(min = 40.dp, max = 140.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     if (inputText.isEmpty()) {
                         Text(
                             text = stringResource(R.string.message_placeholder),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                         )
                     }
                     BasicTextField(
@@ -173,7 +240,7 @@ fun ComposerBar(
 
                         Surface(
                             onClick = onOpenSettings,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = if (hasSystemInstruction) {
                                 MaterialTheme.colorScheme.secondaryContainer
                             } else {
@@ -184,7 +251,7 @@ fun ComposerBar(
                                 .testTag("model_selector_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -220,7 +287,7 @@ fun ComposerBar(
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .size(38.dp)
+                                .size(40.dp)
                                 .testTag("stop_generation_button")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -237,25 +304,17 @@ fun ComposerBar(
                             onClick = { if (canSend) onSend() },
                             enabled = canSend,
                             shape = CircleShape,
-                            color = if (canSend) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
+                            color = sendBg,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .size(38.dp)
+                                .size(40.dp)
                                 .testTag("send_message_button")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.ArrowUpward,
                                     contentDescription = stringResource(R.string.send_message),
-                                    tint = if (canSend) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                    },
+                                    tint = sendFg,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }

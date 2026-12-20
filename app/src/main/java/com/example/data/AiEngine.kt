@@ -168,8 +168,8 @@ class AiEngine {
             if (!delta.isNullOrEmpty()) {
                 buffer.append(delta)
                 val now = System.nanoTime()
-                // Throttle UI emissions slightly (~45ms) for butter-smooth 60fps on armeabi-v7a.
-                if (lastEmitNs == 0L || (now - lastEmitNs) >= 45_000_000L) {
+                // Throttle UI emissions to ~33ms (30fps cinematic cadence) for smooth streaming on armeabi-v7a.
+                if (lastEmitNs == 0L || (now - lastEmitNs) >= 33_000_000L) {
                     lastEmitNs = now
                     onChunk(buffer.toString(), modelLabel)
                 }

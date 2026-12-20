@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,11 +71,12 @@ import com.example.data.DataUiState
 import com.example.data.PromptPreset
 import com.example.data.SavedArtifact
 import com.example.data.StudioModelOption
-import com.example.ui.theme.CodeBlockDarkBg
-import com.example.ui.theme.CodeBlockDarkText
-import com.example.ui.theme.CodeBlockLightBg
-import com.example.ui.theme.CodeBlockLightText
+import com.example.ui.theme.CodeDarkBg
+import com.example.ui.theme.CodeDarkText
+import com.example.ui.theme.CodeLightBg
+import com.example.ui.theme.CodeLightText
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,9 +91,9 @@ fun ArtifactViewerSheet(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
-    val dark = isSystemInDarkTheme()
-    val codeBg = if (dark) CodeBlockDarkBg else CodeBlockLightBg
-    val codeFg = if (dark) CodeBlockDarkText else CodeBlockLightText
+    val dark = LocalIsDarkTheme.current
+    val codeBg = if (dark) CodeDarkBg else CodeLightBg
+    val codeFg = if (dark) CodeDarkText else CodeLightText
 
     LaunchedEffect(copied) {
         if (copied) {

@@ -83,6 +83,12 @@ object MarkdownParser {
                 continue
             }
 
+            if (trimmed.startsWith("#### ")) {
+                flushParagraph()
+                blocks.add(MarkdownBlock.Heading(3, trimmed.removePrefix("#### ").trim()))
+                i++
+                continue
+            }
             if (trimmed.startsWith("### ")) {
                 flushParagraph()
                 blocks.add(MarkdownBlock.Heading(3, trimmed.removePrefix("### ").trim()))

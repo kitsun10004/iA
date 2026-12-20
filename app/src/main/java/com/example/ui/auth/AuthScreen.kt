@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
@@ -60,6 +62,10 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
 import com.example.ui.components.StudioEmblem
+import com.example.ui.components.geminiAuraBackground
+import com.example.ui.theme.SparkleBlue
+import com.example.ui.theme.SparkleCyan
+import com.example.ui.theme.SparkleViolet
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -215,25 +221,21 @@ fun AuthScreen(
         )
     }
 
-    val bgBrush = Brush.verticalGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-            MaterialTheme.colorScheme.background
-        )
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(bgBrush)
+            .background(MaterialTheme.colorScheme.background)
+            .geminiAuraBackground()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 24.dp, vertical = 20.dp),
         contentAlignment = Alignment.Center
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { it / 12 })
+            enter = fadeIn(tween(420)) + slideInVertically(
+                animationSpec = tween(420, easing = FastOutSlowInEasing),
+                initialOffsetY = { it / 14 }
+            )
         ) {
             Column(
                 modifier = Modifier
@@ -244,7 +246,7 @@ fun AuthScreen(
             ) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.88f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     tonalElevation = 1.dp
                 ) {
@@ -253,7 +255,7 @@ fun AuthScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        StudioEmblem(size = 20.dp)
+                        StudioEmblem(size = 18.dp, animated = true)
                         Text(
                             text = stringResource(R.string.online_badge),
                             style = MaterialTheme.typography.labelMedium,
@@ -262,14 +264,17 @@ fun AuthScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
-                StudioEmblem(size = 64.dp)
+                StudioEmblem(size = 64.dp, animated = true)
 
                 Text(
                     text = "Studio",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        brush = Brush.linearGradient(
+                            colors = listOf(SparkleBlue, SparkleViolet, SparkleCyan)
+                        )
+                    ),
                     textAlign = TextAlign.Center
                 )
 

@@ -1,9 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,38 +50,42 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ArtifactPreview
 import com.example.data.ChatMessage
-import com.example.ui.theme.CodeBlockDarkBg
-import com.example.ui.theme.CodeBlockDarkHeader
-import com.example.ui.theme.CodeBlockDarkText
-import com.example.ui.theme.CodeBlockLightBg
-import com.example.ui.theme.CodeBlockLightHeader
-import com.example.ui.theme.CodeBlockLightText
+import com.example.ui.theme.CodeDarkBg
+import com.example.ui.theme.CodeDarkHeader
+import com.example.ui.theme.CodeDarkText
+import com.example.ui.theme.CodeLightBg
+import com.example.ui.theme.CodeLightHeader
+import com.example.ui.theme.CodeLightText
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.LoraFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.PlusJakartaSansFamily
 import com.example.util.MarkdownBlock
 import com.example.util.MarkdownParser
 import kotlinx.coroutines.delay
 
 @Composable
-fun UserMessageBubble(message: ChatMessage) {
+fun UserMessageBubble(
+    message: ChatMessage,
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.End
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 310.dp),
+            modifier = Modifier.widthIn(max = 316.dp),
             shape = RoundedCornerShape(
-                topStart = 20.dp,
-                topEnd = 20.dp,
-                bottomStart = 20.dp,
+                topStart = 22.dp,
+                topEnd = 22.dp,
+                bottomStart = 22.dp,
                 bottomEnd = 6.dp
             ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
         ) {
-            Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)) {
                 if (message.hasAttachment) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -104,7 +109,7 @@ fun UserMessageBubble(message: ChatMessage) {
                     Text(
                         text = message.text,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -119,7 +124,8 @@ fun AssistantMessageItem(
     conversationId: String,
     isStreaming: Boolean,
     onOpenArtifact: (ArtifactPreview) -> Unit,
-    onSaveArtifact: (title: String, language: String, content: String) -> Unit
+    onSaveArtifact: (title: String, language: String, content: String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val clipboard = LocalClipboardManager.current
     var copiedMessage by remember { mutableStateOf(false) }
@@ -134,31 +140,30 @@ fun AssistantMessageItem(
     val blocks = remember(text) { MarkdownParser.parse(text) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Editorial header row with subtle Studio emblem & model label
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StudioEmblem(size = 18.dp)
+            StudioEmblem(size = 19.dp, animated = isStreaming)
             Text(
-                text = if (modelLabel.isNotBlank()) modelLabel else "Studio",
+                text = if (modelLabel.isNotBlank()) modelLabel else "Gemini Studio",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (isStreaming) {
                 Surface(
                     shape = RoundedCornerShape(99.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = "Streaming",
+                        text = "Live",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
@@ -170,9 +175,9 @@ fun AssistantMessageItem(
                 when (block) {
                     is MarkdownBlock.Heading -> {
                         val style = when (block.level) {
-                            1 -> MaterialTheme.typography.headlineMedium.copy(fontFamily = LoraFontFamily)
-                            2 -> MaterialTheme.typography.headlineSmall.copy(fontFamily = LoraFontFamily)
-                            else -> MaterialTheme.typography.titleMedium
+                            1 -> MaterialTheme.typography.headlineMedium.copy(fontFamily = PlusJakartaSansFamily)
+                            2 -> MaterialTheme.typography.headlineSmall.copy(fontFamily = PlusJakartaSansFamily)
+                            else -> MaterialTheme.typography.titleMedium.copy(fontFamily = PlusJakartaSansFamily)
                         }
                         SelectionContainer {
                             Text(
@@ -230,7 +235,7 @@ fun AssistantMessageItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(IntrinsicSize.Min)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                         ) {
                             Box(
@@ -239,7 +244,7 @@ fun AssistantMessageItem(
                                     .fillMaxHeight()
                                     .background(MaterialTheme.colorScheme.primary)
                             )
-                            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
                                 FormattedInlineText(text = block.text)
                             }
                         }
@@ -275,6 +280,12 @@ fun AssistantMessageItem(
         }
 
         if (!isStreaming && text.isNotBlank()) {
+            val iconTint by animateColorAsState(
+                targetValue = if (copiedMessage) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                animationSpec = tween(220),
+                label = "copy_tint"
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -290,8 +301,7 @@ fun AssistantMessageItem(
                         imageVector = if (copiedMessage) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                         contentDescription = if (copiedMessage) "Copied" else "Copy message",
                         modifier = Modifier.size(18.dp),
-                        tint = if (copiedMessage) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = iconTint
                     )
                 }
             }
@@ -328,10 +338,10 @@ private fun CodeArtifactCard(
 ) {
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
-    val dark = isSystemInDarkTheme()
-    val headerColor = if (dark) CodeBlockDarkHeader else CodeBlockLightHeader
-    val bgColor = if (dark) CodeBlockDarkBg else CodeBlockLightBg
-    val codeTextColor = if (dark) CodeBlockDarkText else CodeBlockLightText
+    val dark = LocalIsDarkTheme.current
+    val headerColor = if (dark) CodeDarkHeader else CodeLightHeader
+    val bgColor = if (dark) CodeDarkBg else CodeLightBg
+    val codeTextColor = if (dark) CodeDarkText else CodeLightText
 
     LaunchedEffect(copied) {
         if (copied) {
@@ -344,20 +354,20 @@ private fun CodeArtifactCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = bgColor,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(headerColor)
-                    .padding(start = 12.dp, end = 2.dp),
+                    .padding(start = 14.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Code,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -395,7 +405,7 @@ private fun CodeArtifactCard(
                     Icon(
                         imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                         contentDescription = if (copied) "Copied code" else "Copy code",
-                        tint = if (copied) MaterialTheme.colorScheme.primary else codeTextColor.copy(alpha = 0.85f),
+                        tint = if (copied) MaterialTheme.colorScheme.tertiary else codeTextColor.copy(alpha = 0.85f),
                         modifier = Modifier.size(18.dp)
                     )
                 }

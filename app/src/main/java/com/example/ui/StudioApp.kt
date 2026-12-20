@@ -10,6 +10,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,7 +20,14 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,10 +48,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Language
@@ -65,6 +76,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +85,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -93,10 +107,14 @@ import com.example.ui.components.ComposerBar
 import com.example.ui.components.StudioDrawerContent
 import com.example.ui.components.StudioEmblem
 import com.example.ui.components.UserMessageBubble
+import com.example.ui.components.geminiAuraBackground
 import com.example.ui.sheets.ArtifactViewerSheet
 import com.example.ui.sheets.ArtifactsLibraryScreen
 import com.example.ui.sheets.PresetsLibraryScreen
 import com.example.ui.sheets.RunSettingsSheet
+import com.example.ui.theme.SparkleBlue
+import com.example.ui.theme.SparkleCyan
+import com.example.ui.theme.SparkleViolet
 import com.example.ui.web.AiStudioWebScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -105,7 +123,7 @@ import kotlinx.coroutines.withContext
 private val DEFAULT_STARTERS = listOf(
     StarterPrompt(
         title = "Kotlin Compose card",
-        subtitle = "Smooth 60fps UI snippet",
+        subtitle = "Smooth UI snippet",
         prompt = "Write a clean, minimal Jetpack Compose Material 3 profile card in Kotlin with zero allocations during recomposition."
     ),
     StarterPrompt(
@@ -179,7 +197,6 @@ fun StudioApp(
         }
     }
 
-    // Close drawer on back press if open
     BackHandler(enabled = drawerState.isOpen) {
         scope.launch { drawerState.close() }
     }
@@ -239,8 +256,8 @@ fun StudioApp(
                 topBar = {
                     TopAppBar(
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            scrolledContainerColor = MaterialTheme.colorScheme.background
+                            containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         ),
                         navigationIcon = {
                             if (!isExpanded) {
@@ -272,6 +289,9 @@ fun StudioApp(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                if (destination == AppDestination.CHAT && activeConversationId == null) {
+                                    StudioEmblem(size = 20.dp)
+                                }
                                 Text(
                                     text = activeTitle,
                                     style = if (destination == AppDestination.CHAT && activeConversationId == null) {
@@ -324,6 +344,20 @@ fun StudioApp(
                 ) {
                     AnimatedContent(
                         targetState = destination,
+                        transitionSpec = {
+                            val forward = targetState.ordinal >= initialState.ordinal
+                            val slideOffset = if (forward) 1 else -1
+                            (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(
+                                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                    initialOffsetX = { (it * 0.06f * slideOffset).toInt() }
+                                )) togetherWith
+                                (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                                    slideOutHorizontally(
+                                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                                        targetOffsetX = { (-it * 0.04f * slideOffset).toInt() }
+                                    )) using SizeTransform(clip = false)
+                        },
                         label = "destination_switch"
                     ) { target ->
                         when (target) {
@@ -394,7 +428,9 @@ fun StudioApp(
 
         if (isExpanded) {
             Row(modifier = Modifier.fillMaxSize()) {
-                drawerContent()
+                Box(modifier = Modifier.width(304.dp)) {
+                    drawerContent()
+                }
                 Box(modifier = Modifier.weight(1f)) {
                     mainScaffold()
                 }
@@ -404,7 +440,9 @@ fun StudioApp(
                 drawerState = drawerState,
                 drawerContent = {
                     ModalDrawerSheet(
-                        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        modifier = Modifier.width(304.dp)
                     ) {
                         drawerContent()
                     }
@@ -460,20 +498,41 @@ private fun ChatPane(
     onSaveArtifact: (title: String, language: String, content: String) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val messages = (messagesState as? DataUiState.Success)?.data.orEmpty()
     val isGenerating = generationState is GenerationState.Thinking || generationState is GenerationState.Streaming
     val showWelcome = messages.isEmpty() && generationState is GenerationState.Idle
 
+    // Only auto-follow streaming output if user hasn't deliberately scrolled up.
+    val isNearBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            info.totalItemsCount == 0 || lastVisible >= info.totalItemsCount - 2
+        }
+    }
+
+    val totalItems = messages.size + if (isGenerating) 1 else 0
     val streamedLength = (generationState as? GenerationState.Streaming)?.text?.length ?: 0
-    LaunchedEffect(messages.size, streamedLength, generationState is GenerationState.Thinking) {
-        val total = messages.size + if (isGenerating) 1 else 0
-        if (total > 0) {
-            listState.scrollToItem(total - 1)
+
+    // Scroll smoothly on new user message / start of thinking
+    LaunchedEffect(messages.size, generationState is GenerationState.Thinking) {
+        if (totalItems > 0 && isNearBottom) {
+            listState.animateScrollToItem(totalItems - 1)
+        }
+    }
+
+    // Keep pinned cleanly during streaming without fighting upward gestures
+    LaunchedEffect(streamedLength) {
+        if (streamedLength > 0 && totalItems > 0 && isNearBottom) {
+            listState.scrollToItem(totalItems - 1, scrollOffset = Int.MAX_VALUE)
         }
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (showWelcome) Modifier.geminiAuraBackground() else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -492,14 +551,17 @@ private fun ChatPane(
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
                 ) {
                     items(messages, key = { it.id.ifBlank { "${it.role}_${it.text.hashCode()}" } }) { msg ->
                         if (msg.role == "user") {
-                            UserMessageBubble(message = msg)
+                            UserMessageBubble(
+                                message = msg,
+                                modifier = Modifier.animateItem()
+                            )
                         } else {
                             AssistantMessageItem(
                                 text = msg.text,
@@ -507,7 +569,8 @@ private fun ChatPane(
                                 conversationId = conversationId,
                                 isStreaming = false,
                                 onOpenArtifact = onOpenArtifact,
-                                onSaveArtifact = onSaveArtifact
+                                onSaveArtifact = onSaveArtifact,
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -515,7 +578,7 @@ private fun ChatPane(
                     when (generationState) {
                         is GenerationState.Thinking -> {
                             item(key = "live_thinking") {
-                                ThinkingPulseIndicator(modelName = selectedModel.displayName)
+                                ThinkingWaveIndicator(modelName = selectedModel.displayName)
                             }
                         }
 
@@ -535,13 +598,54 @@ private fun ChatPane(
                         else -> Unit
                     }
                 }
+
+                // Floating Jump-to-Latest pill when scrolled upward
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !isNearBottom && totalItems > 2,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.85f),
+                    exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 12.dp)
+                ) {
+                    Surface(
+                        onClick = {
+                            scope.launch {
+                                listState.animateScrollToItem(maxOf(0, totalItems - 1))
+                            }
+                        },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        tonalElevation = 4.dp,
+                        modifier = Modifier.testTag("jump_to_latest_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowDownward,
+                                contentDescription = "Jump to latest",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Latest",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
             }
         }
 
         AnimatedVisibility(
             visible = generationState is GenerationState.Error,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(tween(200)) + slideInVertically { it / 2 },
+            exit = fadeOut(tween(160))
         ) {
             val errMsg = (generationState as? GenerationState.Error)?.message.orEmpty()
             Surface(
@@ -600,6 +704,9 @@ private fun WelcomeCanvas(
     onOpenWeb: () -> Unit,
     onOpenArtifacts: () -> Unit
 ) {
+    var revealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { revealed = true }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -609,136 +716,166 @@ private fun WelcomeCanvas(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        StudioEmblem(size = 48.dp)
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.greeting_title),
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.greeting_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Surface(
-            shape = RoundedCornerShape(99.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer
+        AnimatedVisibility(
+            visible = revealed,
+            enter = fadeIn(tween(380)) + scaleIn(tween(380, easing = FastOutSlowInEasing), initialScale = 0.85f)
         ) {
-            Text(
-                text = "$modelDisplayName · Online",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+            StudioEmblem(size = 54.dp, animated = true)
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        AnimatedVisibility(
+            visible = revealed,
+            enter = fadeIn(tween(420, delayMillis = 60)) + slideInVertically(
+                animationSpec = tween(420, delayMillis = 60, easing = FastOutSlowInEasing),
+                initialOffsetY = { it / 5 }
             )
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.greeting_title),
+                    style = MaterialTheme.typography.displayMedium.copy(
+                        brush = Brush.linearGradient(
+                            colors = listOf(SparkleBlue, SparkleViolet, SparkleCyan)
+                        )
+                    ),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.greeting_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(99.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                ) {
+                    Text(
+                        text = "$modelDisplayName · Online",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(26.dp))
 
-        // 2x2 starter prompt grid
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        AnimatedVisibility(
+            visible = revealed,
+            enter = fadeIn(tween(450, delayMillis = 120)) + slideInVertically(
+                animationSpec = tween(450, delayMillis = 120, easing = FastOutSlowInEasing),
+                initialOffsetY = { it / 6 }
+            )
         ) {
-            DEFAULT_STARTERS.chunked(2).forEach { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    pair.forEach { starter ->
-                        Surface(
-                            onClick = { onStarterClick(starter) },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("starter_${starter.title.lowercase().replace(' ', '_')}")
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DEFAULT_STARTERS.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        pair.forEach { starter ->
+                            Surface(
+                                onClick = { onStarterClick(starter) },
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("starter_${starter.title.lowercase().replace(' ', '_')}")
                             ) {
-                                Text(
-                                    text = starter.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = starter.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = starter.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = starter.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                onClick = onOpenWeb,
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.weight(1f)
-            ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Language,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.ai_studio_web),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
+                    Surface(
+                        onClick = onOpenWeb,
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Language,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.ai_studio_web),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
 
-            Surface(
-                onClick = onOpenArtifacts,
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.weight(1f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Code,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.artifacts),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Surface(
+                        onClick = onOpenArtifacts,
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Code,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.artifacts),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -746,30 +883,58 @@ private fun WelcomeCanvas(
 }
 
 @Composable
-private fun ThinkingPulseIndicator(modelName: String) {
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val alpha by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
+private fun ThinkingWaveIndicator(modelName: String) {
+    val transition = rememberInfiniteTransition(label = "shimmer_wave")
+    val offsetX by transition.animateFloat(
+        initialValue = -300f,
+        targetValue = 700f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 750, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
         ),
-        label = "pulse_alpha"
+        label = "wave_offset"
     )
-    Row(
+    val shimmerBrush = Brush.linearGradient(
+        colors = listOf(
+            SparkleBlue.copy(alpha = 0.16f),
+            SparkleViolet.copy(alpha = 0.48f),
+            SparkleCyan.copy(alpha = 0.35f),
+            SparkleBlue.copy(alpha = 0.16f)
+        ),
+        start = Offset(offsetX, 0f),
+        end = Offset(offsetX + 320f, 0f)
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp)
-            .alpha(alpha),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        StudioEmblem(size = 20.dp)
-        Text(
-            text = "Thinking with $modelName…",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            StudioEmblem(size = 20.dp, animated = true)
+            Text(
+                text = "Thinking with $modelName…",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .height(10.dp)
+                .clip(RoundedCornerShape(99.dp))
+                .background(shimmerBrush)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.68f)
+                .height(10.dp)
+                .clip(RoundedCornerShape(99.dp))
+                .background(shimmerBrush)
         )
     }
 }

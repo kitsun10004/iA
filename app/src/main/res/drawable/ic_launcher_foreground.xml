@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/studio_launcher_icon_1797722634843"
+        android:drawable="@drawable/gemini_studio_icon_1797750082200"
         android:gravity="center" />
 </layer-list>

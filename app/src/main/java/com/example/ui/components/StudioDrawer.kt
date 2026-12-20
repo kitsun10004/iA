@@ -82,7 +82,7 @@ fun StudioDrawerContent(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .width(300.dp)
+            .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .safeDrawingPadding()
             .padding(horizontal = 12.dp, vertical = 12.dp)
