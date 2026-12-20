@@ -77,6 +77,30 @@ class UrlValidatorTest {
     }
 
     @Test
+    fun `isAllowedOrigin does not trust another configured service when scoped to one tab`() {
+        val geminiOnly = listOf("https://gemini.google.com/app")
+
+        assertTrue(
+            UrlValidator.isAllowedOrigin(
+                Uri.parse("https://gemini.google.com"),
+                geminiOnly
+            )
+        )
+        assertFalse(
+            UrlValidator.isAllowedOrigin(
+                Uri.parse("https://aistudio.google.com"),
+                geminiOnly
+            )
+        )
+        assertFalse(
+            UrlValidator.isAllowedOrigin(
+                Uri.parse("https://evilgemini.google.com"),
+                geminiOnly
+            )
+        )
+    }
+
+    @Test
     fun `isDisallowedAuthUrl detects explicit webview auth error markers only`() {
         assertTrue(
             UrlValidator.isDisallowedAuthUrl(

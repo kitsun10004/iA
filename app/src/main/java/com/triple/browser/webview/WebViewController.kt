@@ -819,7 +819,9 @@ class WebViewController(
     }
 
     override fun onPermissionRequest(tabId: TabId, request: PermissionRequest) {
-        onWebPermissionRequest(request, currentSettings.urls.values)
+        // A tab may request camera/microphone access only from its own configured
+        // service origin, not from the other tabs' configured services.
+        onWebPermissionRequest(request, listOf(currentSettings.urlFor(tabId)))
     }
 
     override fun onPermissionRequestCanceled(tabId: TabId, request: PermissionRequest) {
@@ -1003,7 +1005,8 @@ class WebViewController(
 
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
-                onWebPermissionRequest(request, currentSettings.urls.values)
+                // Popups inherit the permission scope of the tab that opened them.
+                onWebPermissionRequest(request, listOf(currentSettings.urlFor(popupParentTabId)))
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest?) {
