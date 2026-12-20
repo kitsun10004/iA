@@ -145,6 +145,7 @@ sealed interface GenerationState {
     data object Idle : GenerationState
     data object Thinking : GenerationState
     data class Streaming(val text: String, val modelLabel: String) : GenerationState
+    data class CompletedUnsynced(val text: String, val modelLabel: String) : GenerationState
     data class Error(val message: String) : GenerationState
 }
 

@@ -512,7 +512,8 @@ private fun ChatPane(
         }
     }
 
-    val totalItems = messages.size + if (isGenerating) 1 else 0
+    val hasTrailingItem = isGenerating || generationState is GenerationState.CompletedUnsynced
+    val totalItems = messages.size + if (hasTrailingItem) 1 else 0
     val streamedLength = (generationState as? GenerationState.Streaming)?.text?.length ?: 0
 
     // Scroll smoothly on new user message / start of thinking
@@ -589,6 +590,19 @@ private fun ChatPane(
                                     modelLabel = generationState.modelLabel,
                                     conversationId = conversationId,
                                     isStreaming = true,
+                                    onOpenArtifact = onOpenArtifact,
+                                    onSaveArtifact = onSaveArtifact
+                                )
+                            }
+                        }
+
+                        is GenerationState.CompletedUnsynced -> {
+                            item(key = "completed_unsynced") {
+                                AssistantMessageItem(
+                                    text = generationState.text,
+                                    modelLabel = generationState.modelLabel,
+                                    conversationId = conversationId,
+                                    isStreaming = false,
                                     onOpenArtifact = onOpenArtifact,
                                     onSaveArtifact = onSaveArtifact
                                 )

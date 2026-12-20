@@ -388,7 +388,7 @@ class StudioViewModel(
                     }
                     if (createResult == null) {
                         _generationState.value = GenerationState.Error(
-                            "Could not reach the cloud database (timed out). Check internet and that App Check allows this build."
+                            "Could not reach the cloud database (timed out). Check your connection and try again."
                         )
                         return@launch
                     }
@@ -402,19 +402,19 @@ class StudioViewModel(
                     createdId
                 }
 
-                // 2. Persist the user turn immediately.
-                launch {
-                    withTimeoutOrNull(15_000L) {
-                        repository.addMessage(
-                            conversationId = convId,
-                            role = "user",
-                            text = promptText,
-                            modelUsed = "",
-                            hasAttachment = bitmap != null
-                        ).onFailure {
-                            Log.w(TAG, "Failed to persist user turn", it)
-                        }
-                    }
+                // 2. Await user turn persistence (bounded) so message timestamps stay strictly ordered.
+                val userSaved = withTimeoutOrNull(10_000L) {
+                    repository.addMessage(
+                        conversationId = convId,
+                        role = "user",
+                        text = promptText,
+                        modelUsed = "",
+                        hasAttachment = bitmap != null
+                    )
+                }
+                if (userSaved == null || userSaved.isFailure) {
+                    userSaved?.exceptionOrNull()?.let { Log.w(TAG, "Failed to persist user turn", it) }
+                    _statusBanner.value = "Prompt sent, but failed to sync to cloud."
                 }
 
                 // 3. Stream Gemini reply via Firebase AI Logic with automatic Flash-Lite failover.
@@ -439,7 +439,7 @@ class StudioViewModel(
                     return@launch
                 }
 
-                // 4. Persist completed model reply and return cleanly to Idle (streamed live list shows it).
+                // 4. Persist completed model reply; keep it on screen if cloud sync fails or times out.
                 val saved = withTimeoutOrNull(15_000L) {
                     repository.addMessage(
                         conversationId = convId,
@@ -451,8 +451,13 @@ class StudioViewModel(
                 }
                 if (saved == null || saved.isFailure) {
                     _statusBanner.value = "Reply received, but failed to sync to cloud."
+                    _generationState.value = GenerationState.CompletedUnsynced(
+                        text = reply.text,
+                        modelLabel = "${reply.modelLabel} · Local only"
+                    )
+                } else {
+                    _generationState.value = GenerationState.Idle
                 }
-                _generationState.value = GenerationState.Idle
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Gemini streaming timed out after fallback attempt", e)
                 _generationState.value = GenerationState.Error(

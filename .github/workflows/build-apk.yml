@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -12,51 +11,58 @@ permissions:
 
 jobs:
   build:
-    name: Build My Android App
+    name: Build Studio Debug APK
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Download project source code
       - name: Checkout project
         uses: actions/checkout@v4
 
-      # 2. Install Java 17
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Install Gradle
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
 
-      # 4. Restore the fixed debug keystore (keeps the SHA-1 stable for Google Sign-In)
       - name: Restore debug keystore
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
-        run: echo "$DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_B64" ]; then
+            echo "::error::DEBUG_KEYSTORE_B64 secret is missing or empty."
+            exit 1
+          fi
+          printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > debug.keystore
 
-      # 4b. Restore google-services.json (AI Studio syncs can delete it from the repo)
-      - name: Restore google-services.json
+      - name: Ensure google-services.json
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -f "app/google-services.json" ]; then
+            echo "Found app/google-services.json in repository."
+          elif [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64" | tr -d '[:space:]' | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_B64 secret."
+          else
+            echo "::error::app/google-services.json is missing. Commit it to the repo or set the GOOGLE_SERVICES_JSON_B64 secret."
+            exit 1
+          fi
 
-      # 5. Build Android APK
       - name: Build debug APK
         env:
           APPCHECK_DEBUG_TOKEN: ${{ secrets.APPCHECK_DEBUG_TOKEN }}
         run: |
           gradle --no-daemon assembleDebug
 
-      # 6. Upload APK
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MyAndroidApp-APK
+          name: Studio-Debug-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7

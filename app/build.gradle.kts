@@ -18,7 +18,6 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
-    buildConfigField("String", "APPCHECK_DEBUG_TOKEN", "\"${System.getenv("APPCHECK_DEBUG_TOKEN") ?: ""}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -49,8 +48,14 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
+      buildConfigField("String", "APPCHECK_DEBUG_TOKEN", "\"\"")
     }
     debug {
+      val escapedDebugToken = (System.getenv("APPCHECK_DEBUG_TOKEN") ?: "")
+        .trim()
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+      buildConfigField("String", "APPCHECK_DEBUG_TOKEN", "\"$escapedDebugToken\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
