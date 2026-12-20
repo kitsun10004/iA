@@ -1,6 +1,6 @@
 {
-  "name": "Studio",
-  "description": "A lightweight, smooth online AI Studio workspace inspired by Claude for Gemini chat, code artifacts, prompt tuning, and synced cloud threads.",
+  "name": "Triple",
+  "description": "Tabbed WebView browser keeping Gemini, AI Studio, and Antigravity alive in memory with desktop mode, blob downloads, and popup support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

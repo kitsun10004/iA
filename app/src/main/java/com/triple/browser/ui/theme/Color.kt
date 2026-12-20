@@ -1,0 +1,76 @@
+package com.triple.browser.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Gemini-inspired static Material 3 fallback palettes (used on Android < 12)
+val TriplePrimaryLight = Color(0xFF1A56DB)
+val TripleOnPrimaryLight = Color(0xFFFFFFFF)
+val TriplePrimaryContainerLight = Color(0xFFDAE2FF)
+val TripleOnPrimaryContainerLight = Color(0xFF001849)
+
+val TripleSecondaryLight = Color(0xFF5B5F97)
+val TripleOnSecondaryLight = Color(0xFFFFFFFF)
+val TripleSecondaryContainerLight = Color(0xFFE3E0FF)
+val TripleOnSecondaryContainerLight = Color(0xFF17184A)
+
+val TripleTertiaryLight = Color(0xFF8C3B7E)
+val TripleOnTertiaryLight = Color(0xFFFFFFFF)
+val TripleTertiaryContainerLight = Color(0xFFFFD7F2)
+val TripleOnTertiaryContainerLight = Color(0xFF390032)
+
+val TripleErrorLight = Color(0xFFBA1A1A)
+val TripleOnErrorLight = Color(0xFFFFFFFF)
+val TripleErrorContainerLight = Color(0xFFFFDAD6)
+val TripleOnErrorContainerLight = Color(0xFF410002)
+
+val TripleBackgroundLight = Color(0xFFF8FAFF)
+val TripleOnBackgroundLight = Color(0xFF181C24)
+val TripleSurfaceLight = Color(0xFFF8FAFF)
+val TripleOnSurfaceLight = Color(0xFF181C24)
+val TripleSurfaceVariantLight = Color(0xFFE1E5F0)
+val TripleOnSurfaceVariantLight = Color(0xFF444A58)
+val TripleSurfaceContainerLowestLight = Color(0xFFFFFFFF)
+val TripleSurfaceContainerLowLight = Color(0xFFF1F4FC)
+val TripleSurfaceContainerLight = Color(0xFFEBEEF7)
+val TripleSurfaceContainerHighLight = Color(0xFFE5E9F2)
+val TripleSurfaceContainerHighestLight = Color(0xFFDFE3EC)
+val TripleOutlineLight = Color(0xFF747987)
+val TripleOutlineVariantLight = Color(0xFFC4C8D4)
+
+val TriplePrimaryDark = Color(0xFFB2C5FF)
+val TripleOnPrimaryDark = Color(0xFF002B74)
+val TriplePrimaryContainerDark = Color(0xFF0040A3)
+val TripleOnPrimaryContainerDark = Color(0xFFDAE2FF)
+
+val TripleSecondaryDark = Color(0xFFC5C2FF)
+val TripleOnSecondaryDark = Color(0xFF2C2F66)
+val TripleSecondaryContainerDark = Color(0xFF43477E)
+val TripleOnSecondaryContainerDark = Color(0xFFE3E0FF)
+
+val TripleTertiaryDark = Color(0xFFFFACE9)
+val TripleOnTertiaryDark = Color(0xFF560A4D)
+val TripleTertiaryContainerDark = Color(0xFF712264)
+val TripleOnTertiaryContainerDark = Color(0xFFFFD7F2)
+
+val TripleErrorDark = Color(0xFFFFB4AB)
+val TripleOnErrorDark = Color(0xFF690005)
+val TripleErrorContainerDark = Color(0xFF93000A)
+val TripleOnErrorContainerDark = Color(0xFFFFDAD6)
+
+val TripleBackgroundDark = Color(0xFF10131A)
+val TripleOnBackgroundDark = Color(0xFFE1E4EE)
+val TripleSurfaceDark = Color(0xFF10131A)
+val TripleOnSurfaceDark = Color(0xFFE1E4EE)
+val TripleSurfaceVariantDark = Color(0xFF444A58)
+val TripleOnSurfaceVariantDark = Color(0xFFC4C8D4)
+val TripleSurfaceContainerLowestDark = Color(0xFF0B0E14)
+val TripleSurfaceContainerLowDark = Color(0xFF181C24)
+val TripleSurfaceContainerDark = Color(0xFF1C2029)
+val TripleSurfaceContainerHighDark = Color(0xFF272B35)
+val TripleSurfaceContainerHighestDark = Color(0xFF323640)
+val TripleOutlineDark = Color(0xFF8E92A0)
+val TripleOutlineVariantDark = Color(0xFF444A58)
+
+val StatusLoadedGreen = Color(0xFF22C55E)
+val StatusErrorRed = Color(0xFFEF4444)
+val StatusLoadingAmber = Color(0xFFF59E0B)

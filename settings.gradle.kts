@@ -20,6 +20,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Studio"
+rootProject.name = "Triple"
 
 include(":app")
