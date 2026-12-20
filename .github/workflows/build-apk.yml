@@ -41,6 +41,8 @@ jobs:
 
       # 5. Build Android APK
       - name: Build debug APK
+        env:
+          APPCHECK_DEBUG_TOKEN: ${{ secrets.APPCHECK_DEBUG_TOKEN }}
         run: |
           gradle --no-daemon assembleDebug
 

@@ -23,6 +23,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
 
         if (BuildConfig.DEBUG) {
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
+                ?.takeIf { it.isNotEmpty() }
+                ?: BuildConfig.APPCHECK_DEBUG_TOKEN.takeIf { it.isNotBlank() }
             if (!debugToken.isNullOrEmpty()) {
                 val persistenceKey = FirebaseApp.getInstance().persistenceKey
                 val prefs = context.getSharedPreferences(

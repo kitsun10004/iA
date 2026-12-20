@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -375,14 +376,22 @@ class StudioViewModel(
                 // 1. Ensure a cloud conversation exists before sending.
                 val convId = _activeConversationId.value ?: run {
                     val autoTitle = promptText.replace(Regex("\\s+"), " ").take(48)
-                    val createResult = repository.createConversation(
-                        title = autoTitle,
-                        modelId = model.id,
-                        systemInstruction = sysInstruction,
-                        thinkingLevel = StudioModelOption.thinkingLevelName(thinkingLevel),
-                        temperature = temp,
-                        firstPreview = promptText
-                    )
+                    val createResult = withTimeoutOrNull(12_000L) {
+                        repository.createConversation(
+                            title = autoTitle,
+                            modelId = model.id,
+                            systemInstruction = sysInstruction,
+                            thinkingLevel = StudioModelOption.thinkingLevelName(thinkingLevel),
+                            temperature = temp,
+                            firstPreview = promptText
+                        )
+                    }
+                    if (createResult == null) {
+                        _generationState.value = GenerationState.Error(
+                            "Could not reach the cloud database (timed out). Check internet and that App Check allows this build."
+                        )
+                        return@launch
+                    }
                     val createdId = createResult.getOrElse { error ->
                         _generationState.value = GenerationState.Error(
                             error.localizedMessage ?: "Failed to create conversation."
@@ -394,14 +403,18 @@ class StudioViewModel(
                 }
 
                 // 2. Persist the user turn immediately.
-                repository.addMessage(
-                    conversationId = convId,
-                    role = "user",
-                    text = promptText,
-                    modelUsed = "",
-                    hasAttachment = bitmap != null
-                ).onFailure {
-                    Log.w(TAG, "Failed to persist user turn", it)
+                launch {
+                    withTimeoutOrNull(15_000L) {
+                        repository.addMessage(
+                            conversationId = convId,
+                            role = "user",
+                            text = promptText,
+                            modelUsed = "",
+                            hasAttachment = bitmap != null
+                        ).onFailure {
+                            Log.w(TAG, "Failed to persist user turn", it)
+                        }
+                    }
                 }
 
                 // 3. Stream Gemini reply via Firebase AI Logic with automatic Flash-Lite failover.
@@ -427,13 +440,16 @@ class StudioViewModel(
                 }
 
                 // 4. Persist completed model reply and return cleanly to Idle (streamed live list shows it).
-                repository.addMessage(
-                    conversationId = convId,
-                    role = "model",
-                    text = reply.text,
-                    modelUsed = reply.modelLabel,
-                    hasAttachment = false
-                ).onFailure {
+                val saved = withTimeoutOrNull(15_000L) {
+                    repository.addMessage(
+                        conversationId = convId,
+                        role = "model",
+                        text = reply.text,
+                        modelUsed = reply.modelLabel,
+                        hasAttachment = false
+                    )
+                }
+                if (saved == null || saved.isFailure) {
                     _statusBanner.value = "Reply received, but failed to sync to cloud."
                 }
                 _generationState.value = GenerationState.Idle
