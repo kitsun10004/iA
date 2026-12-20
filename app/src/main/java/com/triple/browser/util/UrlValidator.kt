@@ -82,15 +82,21 @@ object UrlValidator {
         if (!isHttps(origin)) return false
         val originHost = origin?.host?.lowercase(Locale.ROOT)?.trimEnd('.') ?: return false
         if (originHost.isEmpty()) return false
+        val originPort = origin.port.takeUnless { it == -1 } ?: 443
 
         return configuredUrls.any { configuredUrl ->
-            val allowedHost = runCatching { Uri.parse(configuredUrl).host }
-                .getOrNull()
+            val allowedUri = runCatching { Uri.parse(configuredUrl) }.getOrNull()
+            val allowedHost = allowedUri?.host
                 ?.lowercase(Locale.ROOT)
                 ?.trimEnd('.')
                 .orEmpty()
-            allowedHost.isNotEmpty() &&
-                (originHost == allowedHost || originHost.endsWith(".$allowedHost"))
+            if (allowedHost.isEmpty()) {
+                false
+            } else {
+                val allowedPort = allowedUri?.port.takeUnless { it == -1 } ?: 443
+                originPort == allowedPort &&
+                    (originHost == allowedHost || originHost.endsWith(".$allowedHost"))
+            }
         }
     }
 
