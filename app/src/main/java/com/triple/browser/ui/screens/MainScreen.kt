@@ -190,10 +190,11 @@ fun MainScreen(
                         )
                     }
                 }
-            ) { _ ->
+            ) { innerPadding ->
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(innerPadding)
                         .imePadding()
                 ) {
                     val blockedUrl = activeState.authBlockedUrl
