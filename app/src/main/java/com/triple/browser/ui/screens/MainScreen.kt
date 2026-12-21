@@ -21,14 +21,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.viewinterop.AndroidView
 import com.triple.browser.data.AppSettings
 import com.triple.browser.data.PopupWindowState
@@ -93,7 +91,7 @@ fun MainScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var showMenu by remember { mutableStateOf(false) }
 
     var showSettings by remember { mutableStateOf(false) }
     var showClearTabDialog by remember { mutableStateOf(false) }
@@ -109,7 +107,7 @@ fun MainScreen(
     val homeTab = settings.visibleTabs.first()
 
     val shouldInterceptBack = popupState != null ||
-        drawerState.isOpen ||
+        showMenu ||
         showSettings ||
         canGoBack ||
         activeTab != homeTab
@@ -121,8 +119,8 @@ fun MainScreen(
                     webViewController.closePopupWindow()
                 }
             }
-            drawerState.isOpen -> {
-                scope.launch { drawerState.close() }
+            showMenu -> {
+                showMenu = false
             }
             showSettings -> {
                 showSettings = false
@@ -137,48 +135,7 @@ fun MainScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            gesturesEnabled = !showSettings && popupState == null,
-            drawerContent = {
-                TripleDrawerContent(
-                    settings = settings,
-                    activeTab = activeTab,
-                    tabStates = tabStates,
-                    isDesktopMode = isDesktopMode,
-                    onSelectTab = { tabId ->
-                        onSelectTab(tabId)
-                        scope.launch { drawerState.close() }
-                    },
-                    onScrollToTop = {
-                        scope.launch { drawerState.close() }
-                        webViewController.scrollToTopActiveTab()
-                    },
-                    onOpenInExternalBrowser = {
-                        scope.launch { drawerState.close() }
-                        val currentUrl = webViewController.activeTabUrl()
-                        if (!ExternalBrowserHelper.openInExternalBrowser(context, currentUrl)) {
-                            onShowMessage("No browser app found to open this URL")
-                        }
-                    },
-                    onToggleDesktopMode = {
-                        scope.launch { drawerState.close() }
-                        onToggleDesktopMode(activeTab, !isDesktopMode)
-                    },
-                    onRequestClearTabData = {
-                        scope.launch { drawerState.close() }
-                        showClearTabDialog = true
-                    },
-                    onOpenSettings = {
-                        scope.launch {
-                            drawerState.close()
-                            showSettings = true
-                        }
-                    }
-                )
-            }
-        ) {
-            Scaffold(
+        Scaffold(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 snackbarHost = {
                     if (!showSettings) {
@@ -279,9 +236,7 @@ fun MainScreen(
                         }
 
                         FloatingTopControls(
-                            isLoading = activeState.loadStatus == TabLoadStatus.LOADING,
-                            onRefresh = onReloadActiveTab,
-                            onOpenDrawer = { scope.launch { drawerState.open() } },
+                            onOpenDrawer = { showMenu = true },
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .then(overlayInsetModifier)
@@ -289,6 +244,48 @@ fun MainScreen(
                         )
                     }
                 }
+        }
+
+        if (showMenu) {
+            Dialog(onDismissRequest = { showMenu = false }) {
+                TripleDrawerContent(
+                    settings = settings,
+                    activeTab = activeTab,
+                    tabStates = tabStates,
+                    isDesktopMode = isDesktopMode,
+                    isLoading = activeState.loadStatus == TabLoadStatus.LOADING,
+                    onRefresh = {
+                        showMenu = false
+                        onReloadActiveTab()
+                    },
+                    onSelectTab = { tabId ->
+                        showMenu = false
+                        onSelectTab(tabId)
+                    },
+                    onScrollToTop = {
+                        showMenu = false
+                        webViewController.scrollToTopActiveTab()
+                    },
+                    onOpenInExternalBrowser = {
+                        showMenu = false
+                        val currentUrl = webViewController.activeTabUrl()
+                        if (!ExternalBrowserHelper.openInExternalBrowser(context, currentUrl)) {
+                            onShowMessage("No browser app found to open this URL")
+                        }
+                    },
+                    onToggleDesktopMode = {
+                        showMenu = false
+                        onToggleDesktopMode(activeTab, !isDesktopMode)
+                    },
+                    onRequestClearTabData = {
+                        showMenu = false
+                        showClearTabDialog = true
+                    },
+                    onOpenSettings = {
+                        showMenu = false
+                        showSettings = true
+                    }
+                )
             }
         }
 
