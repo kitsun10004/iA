@@ -291,7 +291,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         cancelPendingFileCallback()
         cancelPendingPermissionRequest()
-        if (isFinishing && ::webViewController.isInitialized) {
+        // WebViewController is Activity-scoped. Activities can be recreated for
+        // configuration changes that are not listed in android:configChanges, so
+        // release its WebViews and executor on every destruction, not only finish.
+        if (::webViewController.isInitialized) {
             webViewController.destroyAll()
         }
         super.onDestroy()
