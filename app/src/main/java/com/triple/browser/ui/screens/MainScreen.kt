@@ -236,9 +236,9 @@ fun MainScreen(
                             onOpenDrawer = { showMenu = true },
                             isLoading = activeState.loadStatus == TabLoadStatus.LOADING,
                             modifier = Modifier
-                                .align(Alignment.TopCenter)
+                                .align(Alignment.CenterStart)
                                 .then(overlayInsetModifier)
-                                .padding(top = 12.dp)
+                                .padding(start = 12.dp)
                         )
                     }
                 }
