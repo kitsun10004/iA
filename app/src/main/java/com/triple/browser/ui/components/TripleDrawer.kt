@@ -258,8 +258,6 @@ fun TripleDrawerContent(
                     .padding(NavigationDrawerItemDefaults.ItemPadding)
                     .testTag("drawer_clear_tab_data")
             )
-            }
-
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
