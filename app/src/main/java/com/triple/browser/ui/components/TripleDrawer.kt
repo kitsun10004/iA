@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,10 +19,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -54,6 +56,8 @@ fun TripleDrawerContent(
     activeTab: TabId,
     tabStates: Map<TabId, TabRuntimeState>,
     isDesktopMode: Boolean,
+    isLoading: Boolean,
+    onRefresh: () -> Unit,
     onSelectTab: (TabId) -> Unit,
     onScrollToTop: () -> Unit,
     onOpenInExternalBrowser: () -> Unit,
@@ -65,20 +69,17 @@ fun TripleDrawerContent(
     val visibleTabs = settings.visibleTabs
     val subtitle = visibleTabs.joinToString(" \u2022 ") { settings.labelFor(it) }
 
-    ModalDrawerSheet(
-        modifier = modifier.width(296.dp),
-        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    Surface(
+        modifier = modifier.width(320.dp).heightIn(max = 640.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 8.dp
     ) {
         Column(
             modifier = Modifier
-                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-            ) {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
@@ -99,6 +100,24 @@ fun TripleDrawerContent(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            NavigationDrawerItem(
+                label = { Text(if (isLoading) "Refreshing…" else "Refresh current tab") },
+                selected = false,
+                onClick = onRefresh,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null
+                    )
+                },
+                colors = NavigationDrawerItemDefaults.colors(
+                    unselectedContainerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .padding(NavigationDrawerItemDefaults.ItemPadding)
+                    .testTag("menu_refresh_tab")
+            )
 
             visibleTabs.forEach { tabId ->
                 val state = tabStates[tabId]
@@ -149,7 +168,6 @@ fun TripleDrawerContent(
                         .testTag("drawer_tab_${tabId.name.lowercase()}")
                 )
             }
-
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
@@ -241,8 +259,6 @@ fun TripleDrawerContent(
                     .padding(NavigationDrawerItemDefaults.ItemPadding)
                     .testTag("drawer_clear_tab_data")
             )
-            }
-
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
