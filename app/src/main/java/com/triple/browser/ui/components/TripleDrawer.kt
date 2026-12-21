@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -78,14 +77,9 @@ fun TripleDrawerContent(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-            ) {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
@@ -173,8 +167,6 @@ fun TripleDrawerContent(
                         .padding(NavigationDrawerItemDefaults.ItemPadding)
                         .testTag("drawer_tab_${tabId.name.lowercase()}")
                 )
-            }
-
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
