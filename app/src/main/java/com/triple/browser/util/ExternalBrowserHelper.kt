@@ -4,8 +4,26 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
+import java.util.Locale
 
 object ExternalBrowserHelper {
+
+    /**
+     * Schemes a web page must never be able to hand to the system: they either
+     * reach local files/content providers or are handled by the WebView itself.
+     * Everything else (mailto:, tel:, market:, app deep links, ...) is passed to
+     * whichever app can handle it.
+     */
+    private val BLOCKED_EXTERNAL_SCHEMES = setOf(
+        "file",
+        "content",
+        "javascript",
+        "data",
+        "blob",
+        "about",
+        "intent",
+        "filesystem"
+    )
 
     /**
      * Opens [url] in a Custom Tab, falling back to the default external browser.
@@ -41,6 +59,7 @@ object ExternalBrowserHelper {
     }
 
     fun openExternalUri(context: Context, uri: Uri): Boolean {
+        if (!isExternalSchemeAllowed(uri)) return false
         return runCatching {
             val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
@@ -48,5 +67,10 @@ object ExternalBrowserHelper {
             }
             context.startActivity(intent)
         }.isSuccess
+    }
+
+    internal fun isExternalSchemeAllowed(uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        return !scheme.isNullOrBlank() && scheme !in BLOCKED_EXTERNAL_SCHEMES
     }
 }

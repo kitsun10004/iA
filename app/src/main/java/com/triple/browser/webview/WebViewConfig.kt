@@ -7,6 +7,8 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * Configures WebView instances and manages shared cookie/cache operations.
@@ -84,11 +86,26 @@ object WebViewConfig {
             displayZoomControls = false
         }
 
+        suppressRequestedWithHeader(webView)
         applyViewportAndUserAgent(webView, desktopMode)
 
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
         cookieManager.setAcceptThirdPartyCookies(webView, true)
+    }
+
+    /**
+     * By default WebView adds an `X-Requested-With: <package name>` header to
+     * every request, which is one of the signals sites (including Google sign-in)
+     * use to recognise an embedded WebView. An empty allow-list stops it being
+     * sent to any origin. Best-effort only: it needs a recent WebView and does not
+     * guarantee that Google will accept sign-in inside an embedded browser.
+     */
+    private fun suppressRequestedWithHeader(webView: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) return
+        runCatching {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(webView.settings, emptySet())
+        }
     }
 
     fun applyViewportAndUserAgent(webView: WebView, desktopMode: Boolean) {
