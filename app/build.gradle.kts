@@ -2,7 +2,6 @@ import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesS
 
 plugins {
   alias(libs.plugins.android.application)
-  alias(libs.plugins.kotlin.android)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
@@ -11,12 +10,12 @@ plugins {
 
 android {
   namespace = "com.example"
-  compileSdk = 35
+  compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
     applicationId = "com.aistudio.studiodesk.qvrtmk"
     minSdk = 24
-    targetSdk = 35
+    targetSdk = 37
     versionCode = 1
     versionName = "1.0"
 
