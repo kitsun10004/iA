@@ -7,7 +7,6 @@ import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import com.triple.browser.data.TabId
 
@@ -80,8 +79,9 @@ class TripleWebChromeClient(
     }
 
     /**
-     * Delegates window.open() and target="_blank" to a managed overlay WebView
-     * so window.opener and postMessage links stay intact for OAuth and payments.
+     * Delegates user-initiated window.open() and target="_blank" requests to a
+     * managed overlay WebView so window.opener and postMessage links stay intact.
+     * Unsolicited script-created windows are rejected to prevent popup spam.
      */
     override fun onCreateWindow(
         view: WebView?,
@@ -89,7 +89,7 @@ class TripleWebChromeClient(
         isUserGesture: Boolean,
         resultMsg: Message?
     ): Boolean {
-        if (resultMsg == null) return false
+        if (resultMsg == null || !isUserGesture) return false
         return listener.onCreatePopupWindow(tabId, resultMsg)
     }
 
