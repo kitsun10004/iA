@@ -101,6 +101,30 @@ class UrlValidatorTest {
     }
 
     @Test
+    fun `isAllowedOrigin requires matching explicit ports`() {
+        val configured = listOf("https://antigravity.google:8443/remote")
+
+        assertTrue(
+            UrlValidator.isAllowedOrigin(
+                Uri.parse("https://api.antigravity.google:8443"),
+                configured
+            )
+        )
+        assertFalse(
+            UrlValidator.isAllowedOrigin(
+                Uri.parse("https://antigravity.google"),
+                configured
+            )
+        )
+        assertFalse(
+            UrlValidator.isAllowedOrigin(
+                Uri.parse("https://antigravity.google:9443"),
+                configured
+            )
+        )
+    }
+
+    @Test
     fun `isDisallowedAuthUrl detects explicit webview auth error markers only`() {
         assertTrue(
             UrlValidator.isDisallowedAuthUrl(
