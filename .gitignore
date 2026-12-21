@@ -19,3 +19,11 @@ debug.keystore
 .android-preview/
 *-debug.log
 
+
+# Signing material and build outputs: never commit these
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+google-services.json
