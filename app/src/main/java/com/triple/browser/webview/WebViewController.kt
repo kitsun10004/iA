@@ -247,11 +247,12 @@ class WebViewController(
 
     fun scrollToTopActiveTab() {
         val webView = webViews[_activeTab.value] ?: return
+        // Do not follow the smooth JS scroll with an immediate native jump:
+        // that cancels the animation on many pages.
         webView.evaluateJavascript(
             "window.scrollTo({ top: 0, behavior: 'smooth' });",
             null
         )
-        webView.scrollTo(0, 0)
     }
 
     fun pasteSharedText(rawText: String) {
@@ -671,6 +672,7 @@ class WebViewController(
         updateTabState(tabId) {
             it.copy(
                 currentUrl = url.ifBlank { it.currentUrl },
+                progress = 0,
                 loadStatus = TabLoadStatus.LOADING,
                 errorMessage = null,
                 canGoBack = canGoBack
@@ -779,8 +781,20 @@ class WebViewController(
         if (progress >= 100) {
             swipeLayouts[tabId]?.isRefreshing = false
         }
+
+        // WebView can report dozens of progress callbacks per page. Avoid
+        // recomposing the whole Compose screen for tiny changes while still
+        // allowing resets (redirects/reloads) and the final 100% update through.
+        val currentProgress = _tabStates.value[tabId]?.progress ?: 0
+        if (progress < 100 &&
+            progress >= currentProgress &&
+            progress - currentProgress < PROGRESS_UPDATE_STEP
+        ) {
+            return
+        }
+
         updateTabState(tabId) {
-            it.copy(progress = progress)
+            it.copy(progress = progress.coerceIn(0, 100))
         }
     }
 
@@ -1031,5 +1045,6 @@ class WebViewController(
 
     companion object {
         private const val ERROR_ABORTED = -3
+        private const val PROGRESS_UPDATE_STEP = 3
     }
 }
