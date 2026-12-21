@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
         )
 
         lifecycleScope.launch {
+            settingsRepository.migrateAntigravityWebAppUrl()
             val initialSettings = settingsRepository.settingsFlow.first()
             loadedSettingsFlow.value = initialSettings
             settingsLoaded = true

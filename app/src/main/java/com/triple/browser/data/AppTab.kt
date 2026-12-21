@@ -26,7 +26,7 @@ enum class TabId(
     ANTIGRAVITY(
         index = 2,
         displayName = "Antigravity",
-        defaultUrl = "https://antigravity.google",
+        defaultUrl = "https://antigravity.google.com",
         iconRes = R.drawable.ic_antigravity
     ),
     CUSTOM(

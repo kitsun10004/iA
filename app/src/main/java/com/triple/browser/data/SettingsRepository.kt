@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
+private const val LEGACY_ANTIGRAVITY_DEFAULT_URL = "https://antigravity.google"
+
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "triple_preferences"
 )
@@ -110,6 +112,24 @@ class SettingsRepository(private val context: Context) {
                 hiddenTabs = parsedHidden
             )
         }
+
+    suspend fun migrateAntigravityWebAppUrl() {
+        context.settingsDataStore.edit { prefs ->
+            val configuredUrl = prefs[Keys.URL_ANTIGRAVITY]
+            val isUsingLegacyDefault = configuredUrl.isNullOrBlank() ||
+                configuredUrl == LEGACY_ANTIGRAVITY_DEFAULT_URL
+
+            if (isUsingLegacyDefault) {
+                prefs[Keys.URL_ANTIGRAVITY] = TabId.ANTIGRAVITY.defaultUrl
+
+                val lastUrl = prefs[Keys.LAST_URL_ANTIGRAVITY]
+                val lastHost = runCatching { Uri.parse(lastUrl).host }.getOrNull()
+                if (lastHost?.equals("antigravity.google", ignoreCase = true) == true) {
+                    prefs.remove(Keys.LAST_URL_ANTIGRAVITY)
+                }
+            }
+        }
+    }
 
     suspend fun setThemeMode(themeMode: ThemeMode) {
         context.settingsDataStore.edit { prefs ->
