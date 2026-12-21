@@ -129,7 +129,8 @@ fun SettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    // Match the main screen so the transparent status bar feels continuous.
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
