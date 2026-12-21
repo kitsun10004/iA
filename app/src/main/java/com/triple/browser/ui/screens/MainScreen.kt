@@ -234,10 +234,11 @@ fun MainScreen(
 
                         FloatingTopControls(
                             onOpenDrawer = { showMenu = true },
+                            isLoading = activeState.loadStatus == TabLoadStatus.LOADING,
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
+                                .align(Alignment.TopCenter)
                                 .then(overlayInsetModifier)
-                                .padding(top = 12.dp, end = 12.dp)
+                                .padding(top = 12.dp)
                         )
                     }
                 }
