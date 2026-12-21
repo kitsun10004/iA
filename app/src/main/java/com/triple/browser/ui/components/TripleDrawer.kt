@@ -11,8 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,11 +33,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.triple.browser.data.AppSettings
 import com.triple.browser.data.TabId
 import com.triple.browser.data.TabLoadStatus
@@ -46,7 +53,12 @@ fun TripleDrawerContent(
     settings: AppSettings,
     activeTab: TabId,
     tabStates: Map<TabId, TabRuntimeState>,
+    isDesktopMode: Boolean,
     onSelectTab: (TabId) -> Unit,
+    onScrollToTop: () -> Unit,
+    onOpenInExternalBrowser: () -> Unit,
+    onToggleDesktopMode: () -> Unit,
+    onRequestClearTabData: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -62,6 +74,11 @@ fun TripleDrawerContent(
                 .fillMaxHeight()
                 .padding(vertical = 12.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
@@ -133,7 +150,98 @@ fun TripleDrawerContent(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.action_scroll_to_top)) },
+                selected = false,
+                onClick = onScrollToTop,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = null
+                    )
+                },
+                colors = NavigationDrawerItemDefaults.colors(
+                    unselectedContainerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .padding(NavigationDrawerItemDefaults.ItemPadding)
+                    .testTag("drawer_scroll_to_top")
+            )
+
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.action_open_in_browser)) },
+                selected = false,
+                onClick = onOpenInExternalBrowser,
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_open_in_browser),
+                        contentDescription = null
+                    )
+                },
+                colors = NavigationDrawerItemDefaults.colors(
+                    unselectedContainerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .padding(NavigationDrawerItemDefaults.ItemPadding)
+                    .testTag("drawer_open_in_browser")
+            )
+
+            NavigationDrawerItem(
+                label = {
+                    Text(
+                        if (isDesktopMode) "Desktop site (On)" else "Desktop site"
+                    )
+                },
+                selected = false,
+                onClick = onToggleDesktopMode,
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_desktop),
+                        contentDescription = null
+                    )
+                },
+                badge = if (isDesktopMode) {
+                    {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = "Enabled",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else {
+                    null
+                },
+                colors = NavigationDrawerItemDefaults.colors(
+                    unselectedContainerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .padding(NavigationDrawerItemDefaults.ItemPadding)
+                    .testTag("drawer_toggle_desktop")
+            )
+
+            NavigationDrawerItem(
+                label = { Text("Clear current tab data") },
+                selected = false,
+                onClick = onRequestClearTabData,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = null
+                    )
+                },
+                colors = NavigationDrawerItemDefaults.colors(
+                    unselectedContainerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .padding(NavigationDrawerItemDefaults.ItemPadding)
+                    .testTag("drawer_clear_tab_data")
+            )
+            }
 
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

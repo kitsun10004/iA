@@ -20,6 +20,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.triple.browser.data.AppSettings
@@ -43,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     @Volatile
     private var settingsLoaded = false
+
+    private var isFullscreenWebView = true
 
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
     private var fileChooserInFlight: Boolean = false
@@ -234,6 +239,10 @@ class MainActivity : ComponentActivity() {
                     onDismissAuthBanner = { tabId ->
                         webViewController.dismissAuthBanner(tabId)
                     },
+                    onFullscreenChanged = { fullscreen ->
+                        isFullscreenWebView = fullscreen
+                        applySystemBarsVisibility()
+                    },
                     onShowMessage = { message -> showSnackbar(message) }
                 )
             }
@@ -267,8 +276,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun applySystemBarsVisibility() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (isFullscreenWebView) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applySystemBarsVisibility()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        applySystemBarsVisibility()
         if (::webViewController.isInitialized) {
             webViewController.onResume()
         }

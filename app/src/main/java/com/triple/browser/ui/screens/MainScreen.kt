@@ -2,30 +2,44 @@ package com.triple.browser.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.triple.browser.data.AppSettings
 import com.triple.browser.data.PopupWindowState
@@ -37,10 +51,10 @@ import com.triple.browser.data.WebContextMenuRequest
 import com.triple.browser.ui.components.AuthFallbackBanner
 import com.triple.browser.ui.components.ClearTabDataDialog
 import com.triple.browser.ui.components.ErrorOverlay
+import com.triple.browser.ui.components.FloatingTopControls
 import com.triple.browser.ui.components.JsDialogHost
 import com.triple.browser.ui.components.PopupWebViewOverlay
 import com.triple.browser.ui.components.TripleDrawerContent
-import com.triple.browser.ui.components.TripleTopBar
 import com.triple.browser.ui.components.WebContextMenuDialog
 import com.triple.browser.util.ExternalBrowserHelper
 import com.triple.browser.util.UrlValidationResult
@@ -74,6 +88,7 @@ fun MainScreen(
     onClearTabDataWithCookies: (TabId) -> Unit,
     onClearAllBrowsingData: () -> Unit,
     onDismissAuthBanner: (TabId) -> Unit,
+    onFullscreenChanged: (Boolean) -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -82,6 +97,10 @@ fun MainScreen(
 
     var showSettings by remember { mutableStateOf(false) }
     var showClearTabDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showSettings) {
+        onFullscreenChanged(!showSettings)
+    }
 
     val activeState = tabStates[activeTab] ?: TabRuntimeState(tabId = activeTab)
     val activeLabel = settings.labelFor(activeTab)
@@ -126,9 +145,29 @@ fun MainScreen(
                     settings = settings,
                     activeTab = activeTab,
                     tabStates = tabStates,
+                    isDesktopMode = isDesktopMode,
                     onSelectTab = { tabId ->
                         onSelectTab(tabId)
                         scope.launch { drawerState.close() }
+                    },
+                    onScrollToTop = {
+                        scope.launch { drawerState.close() }
+                        webViewController.scrollToTopActiveTab()
+                    },
+                    onOpenInExternalBrowser = {
+                        scope.launch { drawerState.close() }
+                        val currentUrl = webViewController.activeTabUrl()
+                        if (!ExternalBrowserHelper.openInExternalBrowser(context, currentUrl)) {
+                            onShowMessage("No browser app found to open this URL")
+                        }
+                    },
+                    onToggleDesktopMode = {
+                        scope.launch { drawerState.close() }
+                        onToggleDesktopMode(activeTab, !isDesktopMode)
+                    },
+                    onRequestClearTabData = {
+                        scope.launch { drawerState.close() }
+                        showClearTabDialog = true
                     },
                     onOpenSettings = {
                         scope.launch {
@@ -140,38 +179,21 @@ fun MainScreen(
             }
         ) {
             Scaffold(
-                topBar = {
-                    TripleTopBar(
-                        title = activeState.displayTitle(activeLabel),
-                        progress = activeState.progress,
-                        isLoading = activeState.loadStatus == TabLoadStatus.LOADING,
-                        isDesktopMode = isDesktopMode,
-                        onOpenDrawer = { scope.launch { drawerState.open() } },
-                        onRefresh = onReloadActiveTab,
-                        onScrollToTop = { webViewController.scrollToTopActiveTab() },
-                        onOpenInExternalBrowser = {
-                            val currentUrl = webViewController.activeTabUrl()
-                            if (!ExternalBrowserHelper.openInExternalBrowser(context, currentUrl)) {
-                                onShowMessage("No browser app found to open this URL")
-                            }
-                        },
-                        onRequestClearTabData = { showClearTabDialog = true },
-                        onToggleDesktopMode = {
-                            onToggleDesktopMode(activeTab, !isDesktopMode)
-                        }
-                    )
-                },
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 snackbarHost = {
                     if (!showSettings) {
-                        SnackbarHost(hostState = snackbarHostState)
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .imePadding()
+                        )
                     }
                 }
-            ) { innerPadding ->
+            ) { _ ->
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding)
                         .imePadding()
                 ) {
                     val blockedUrl = activeState.authBlockedUrl
@@ -188,9 +210,26 @@ fun MainScreen(
                                     }
                                 },
                                 onReloadTab = onReloadActiveTab,
-                                onDismiss = { onDismissAuthBanner(activeTab) }
+                                onDismiss = { onDismissAuthBanner(activeTab) },
+                                modifier = Modifier.windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                    )
+                                )
                             )
                         }
+                    }
+
+                    val overlayInsetModifier = if (blockedUrl == null) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            )
+                        )
+                    } else {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
                     }
 
                     Box(modifier = Modifier.weight(1f)) {
@@ -213,6 +252,40 @@ fun MainScreen(
                                 }
                             )
                         }
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = activeState.loadStatus == TabLoadStatus.LOADING &&
+                                activeState.progress in 0..99,
+                            enter = fadeIn(animationSpec = tween(120)),
+                            exit = fadeOut(animationSpec = tween(180)),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .then(overlayInsetModifier)
+                        ) {
+                            val animatedProgress by animateFloatAsState(
+                                targetValue = activeState.progress.coerceIn(0, 100) / 100f,
+                                animationSpec = tween(durationMillis = 160),
+                                label = "pageLoadProgress"
+                            )
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.background.copy(alpha = 0.25f)
+                            )
+                        }
+
+                        FloatingTopControls(
+                            isLoading = activeState.loadStatus == TabLoadStatus.LOADING,
+                            onRefresh = onReloadActiveTab,
+                            onOpenDrawer = { scope.launch { drawerState.open() } },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .then(overlayInsetModifier)
+                                .padding(top = 12.dp, end = 12.dp)
+                        )
                     }
                 }
             }

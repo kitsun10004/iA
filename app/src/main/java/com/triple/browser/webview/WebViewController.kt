@@ -25,7 +25,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.BuildConfig
 import com.triple.browser.data.AppSettings
 import com.triple.browser.data.PopupWindowState
@@ -67,9 +66,9 @@ sealed class JsDialogRequest {
 }
 
 /**
- * Activity-scoped owner of the persistent tab WebViews (each wrapped in its own
- * [SwipeRefreshLayout]) and an optional dismissible popup WebView overlay that
- * preserves window.opener and postMessage links.
+ * Activity-scoped owner of the persistent tab WebViews and an optional
+ * dismissible popup WebView overlay that preserves window.opener and
+ * postMessage links.
  */
 class WebViewController(
     private val activity: ComponentActivity,
@@ -98,7 +97,6 @@ class WebViewController(
     }
 
     private val webViews = mutableMapOf<TabId, WebView>()
-    private val swipeLayouts = mutableMapOf<TabId, SwipeRefreshLayout>()
     private var popupWebView: WebView? = null
     private var popupParentTabId: TabId = TabId.defaultTab
     private var currentSettings: AppSettings = AppSettings()
@@ -153,12 +151,12 @@ class WebViewController(
 
     private fun ensureTabWebViewLoaded(tabId: TabId, visible: Boolean): WebView {
         webViews[tabId]?.let { existing ->
-            swipeLayouts[tabId]?.visibility = if (visible) View.VISIBLE else View.GONE
+            existing.visibility = if (visible) View.VISIBLE else View.GONE
             return existing
         }
 
         val webView = createAndAttachWebView(tabId, currentSettings)
-        swipeLayouts[tabId]?.visibility = if (visible) View.VISIBLE else View.GONE
+        webView.visibility = if (visible) View.VISIBLE else View.GONE
         val initialUrl = currentSettings.resumeUrlFor(tabId)
         updateTabState(tabId) {
             it.copy(
@@ -212,15 +210,15 @@ class WebViewController(
         if (previousTab == tabId && webViews.containsKey(tabId)) return
 
         if (previousTab != tabId) {
-            swipeLayouts[previousTab]?.visibility = View.GONE
+            webViews[previousTab]?.visibility = View.GONE
             webViews[previousTab]?.onPause()
             WebViewConfig.flushCookies()
         }
 
         _activeTab.value = tabId
         val activeView = ensureTabWebViewLoaded(tabId, visible = true)
-        swipeLayouts.forEach { (id, layout) ->
-            layout.visibility = if (id == tabId) View.VISIBLE else View.GONE
+        webViews.forEach { (id, view) ->
+            view.visibility = if (id == tabId) View.VISIBLE else View.GONE
         }
         activeView.onResume()
         updateTabState(tabId) { it.copy(canGoBack = activeView.canGoBack()) }
@@ -548,8 +546,6 @@ class WebViewController(
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.destroy()
         }
-        swipeLayouts.values.forEach { container.removeView(it) }
-        swipeLayouts.clear()
         webViews.clear()
         container.removeAllViews()
         popupContainer.removeAllViews()
@@ -625,9 +621,9 @@ class WebViewController(
 
     private fun createAndAttachWebView(tabId: TabId, settings: AppSettings): WebView {
         val webView = WebView(activity).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
             )
             webViewClient = TripleWebViewClient(tabId, this@WebViewController)
             webChromeClient = TripleWebChromeClient(tabId, this@WebViewController)
@@ -640,19 +636,8 @@ class WebViewController(
         attachDownloadSupport(webView)
         attachLongPressMenu(webView)
 
-        val swipeLayout = SwipeRefreshLayout(activity).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-            addView(webView)
-            setOnChildScrollUpCallback { _, _ -> webView.scrollY > 0 }
-            setOnRefreshListener { reloadTab(tabId) }
-        }
-
         webViews[tabId] = webView
-        swipeLayouts[tabId] = swipeLayout
-        container.addView(swipeLayout)
+        container.addView(webView)
         return webView
     }
 
@@ -686,7 +671,6 @@ class WebViewController(
         title: String,
         canGoBack: Boolean
     ) {
-        swipeLayouts[tabId]?.isRefreshing = false
         updateTabState(tabId) {
             it.copy(
                 currentUrl = url.ifBlank { it.currentUrl },
@@ -718,7 +702,6 @@ class WebViewController(
         failedUrl: String?,
         canGoBack: Boolean
     ) {
-        swipeLayouts[tabId]?.isRefreshing = false
         updateTabState(tabId) {
             it.copy(
                 currentUrl = failedUrl?.takeIf { url -> url.isNotBlank() } ?: it.currentUrl,
@@ -744,7 +727,6 @@ class WebViewController(
     override fun onRenderProcessGone(tabId: TabId, didCrash: Boolean) {
         if (destroyed) return
         val oldView = webViews.remove(tabId)
-        val oldSwipe = swipeLayouts.remove(tabId)
         val resumeUrl = oldView?.url?.takeIf { it.isNotBlank() }
             ?: _tabStates.value[tabId]?.currentUrl
             ?: currentSettings.urlFor(tabId)
@@ -754,12 +736,9 @@ class WebViewController(
             (oldView.parent as? ViewGroup)?.removeView(oldView)
             oldView.destroy()
         }
-        if (oldSwipe != null) {
-            container.removeView(oldSwipe)
-        }
 
         val replacement = createAndAttachWebView(tabId, currentSettings)
-        swipeLayouts[tabId]?.visibility = if (tabId == _activeTab.value) View.VISIBLE else View.GONE
+        replacement.visibility = if (tabId == _activeTab.value) View.VISIBLE else View.GONE
         updateTabState(tabId) {
             it.copy(
                 currentUrl = resumeUrl,
@@ -778,10 +757,6 @@ class WebViewController(
     // --- WebChromeClientListener ---
 
     override fun onProgressChanged(tabId: TabId, progress: Int) {
-        if (progress >= 100) {
-            swipeLayouts[tabId]?.isRefreshing = false
-        }
-
         // WebView can report dozens of progress callbacks per page. Avoid
         // recomposing the whole Compose screen for tiny changes while still
         // allowing resets (redirects/reloads) and the final 100% update through.
