@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +27,6 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun FloatingTopControls(
-    isLoading: Boolean,
-    onRefresh: () -> Unit,
     onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -37,48 +34,11 @@ fun FloatingTopControls(
     val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
 
-    val refreshRotation = if (isLoading) {
-        val transition = rememberInfiniteTransition(label = "reloadSpin")
-        val angle by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 850, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "reloadSpinAngle"
-        )
-        angle
-    } else {
-        0f
-    }
-
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = CircleShape,
-            color = containerColor,
-            contentColor = iconTint,
-            border = BorderStroke(1.dp, borderColor),
-            shadowElevation = 2.dp
-        ) {
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.testTag("refresh_tab_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Reload current tab",
-                    modifier = Modifier
-                        .size(22.dp)
-                        .rotate(refreshRotation)
-                )
-            }
-        }
-
         Surface(
             shape = CircleShape,
             color = containerColor,
