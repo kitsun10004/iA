@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +57,6 @@ import com.triple.browser.util.ExternalBrowserHelper
 import com.triple.browser.util.UrlValidationResult
 import com.triple.browser.webview.JsDialogRequest
 import com.triple.browser.webview.WebViewController
-import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
@@ -90,7 +88,6 @@ fun MainScreen(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var showMenu by remember { mutableStateOf(false) }
 
     var showSettings by remember { mutableStateOf(false) }
