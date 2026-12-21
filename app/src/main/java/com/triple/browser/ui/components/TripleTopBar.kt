@@ -1,5 +1,10 @@
 package com.triple.browser.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -180,21 +185,31 @@ fun TripleTopBar(
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                // Keep the app bar visually continuous with the transparent status bar.
+                containerColor = MaterialTheme.colorScheme.background,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
 
-        if (isLoading && progress in 0..99) {
+        AnimatedVisibility(
+            visible = isLoading && progress in 0..99,
+            enter = fadeIn(animationSpec = tween(120)),
+            exit = fadeOut(animationSpec = tween(180))
+        ) {
+            val animatedProgress by animateFloatAsState(
+                targetValue = progress.coerceIn(0, 100) / 100f,
+                animationSpec = tween(durationMillis = 160),
+                label = "pageLoadProgress"
+            )
             LinearProgressIndicator(
-                progress = { (progress.coerceIn(0, 100)) / 100f },
+                progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.dp),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerLow
+                trackColor = MaterialTheme.colorScheme.background
             )
         }
     }
